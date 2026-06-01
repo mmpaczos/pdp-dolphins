@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDP Sensor - Rescue Animation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Barlow:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #f0ece3; font-family: 'Barlow', sans-serif; }
+#pdp-wrap2 { background: #f0ece3; padding: 0; overflow: hidden; position: relative; max-width: 680px; margin: 0 auto; }
+.blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.5; pointer-events: none; }
+.blob1 { width: 300px; height: 240px; background: #f4a8c7; top: -50px; right: -30px; }
+.blob2 { width: 180px; height: 160px; background: #f4a8c7; bottom: 30px; left: -20px; }
+.hero { text-align: center; padding: 28px 24px 10px; position: relative; z-index: 2; }
+.hero-super { font-family: 'Barlow', sans-serif; font-size: 16px; font-weight: 800; color: #2c5fa8; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 4px; }
+.hero-title { font-family: 'Playfair Display', serif; font-style: italic; font-size: 27px; color: #2c5fa8; margin: 0 0 4px; }
+.hero-credit { font-size: 11px; color: #999; margin: 0; }
+.stage-label { text-align: center; font-size: 12px; font-weight: 600; color: #2c5fa8; letter-spacing: 0.05em; text-transform: uppercase; min-height: 16px; margin: 7px 0 3px; }
+.stage-desc { text-align: center; font-size: 12px; color: #555; min-height: 32px; padding: 0 32px; margin: 0 0 8px; line-height: 1.5; }
+.canvas-wrap { position: relative; margin: 0 auto; width: 560px; height: 340px; }
+canvas#river2 { border-radius: 12px; border: 1px solid #d9d0c0; }
+.controls { display: flex; justify-content: center; gap: 12px; padding: 10px 0 10px; position: relative; z-index: 2; }
+.btn { font-family: 'Barlow', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; border: 1.5px solid #2c5fa8; color: #2c5fa8; background: transparent; padding: 7px 20px; border-radius: 4px; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.btn:hover { background: #2c5fa8; color: #fff; }
+.legend { display: flex; justify-content: center; gap: 14px; padding: 0 0 16px; flex-wrap: wrap; }
+.leg { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #555; }
+.leg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.leg-line { width: 18px; height: 0; border-top: 2px dashed #7a9ac8; flex-shrink: 0; }
+.final-msg { display: none; text-align: center; padding: 10px 24px 4px; }
+.final-msg-title { font-family: 'Playfair Display', serif; font-style: italic; font-size: 22px; color: #2c5fa8; margin: 0 0 4px; }
+.final-msg-sub { font-size: 12px; color: #555; }
+</style>
+</head>
+<body>
+<div id="pdp-wrap2">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="hero">
+    <div class="hero-super">PDP Sensor &mdash; Pink Dolphin Protector</div>
+    <div class="hero-title">Locating &amp; cleaning the mercury spill</div>
+    <div class="hero-credit">Project by Ula Paczos &nbsp;&middot;&nbsp; Canary Wharf College Glenworth</div>
+  </div>
+  <div class="stage-label" id="stage-label2">Press play to begin</div>
+  <div class="stage-desc" id="stage-desc2">The sensor net monitors the river silently, ready to detect any danger.</div>
+  <div class="canvas-wrap">
+    <canvas id="river2" width="560" height="340"></canvas>
+  </div>
+  <div class="final-msg" id="final-msg">
+    <div class="final-msg-title">Mercury spill cleaned!</div>
+    <div class="final-msg-sub">A safer environment for ALL pink dolphins.</div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="playBtn2" onclick="togglePlay2()">&#9654; Play</button>
+    <button class="btn" onclick="resetAnim2()">&#8634; Replay</button>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#5a7db5;border:1.5px solid #2c5fa8;"></div> Sensor</div>
+    <div class="leg"><div class="leg-dot" style="background:#c0449a;border:1.5px solid #901070;"></div> Active pinger</div>
+    <div class="leg"><div class="leg-line"></div> Sensor signal</div>
+    <div class="leg"><div class="leg-dot" style="background:#c8c8a0;border:1.5px solid #909040;"></div> Mercury spill</div>
+    <div class="leg"><div class="leg-dot" style="background:#f4b8c8;border:1.5px solid #d06080;"></div> Dolphin</div>
+    <div class="leg"><div class="leg-dot" style="background:#e8a840;border:1.5px solid #b07010;"></div> Rescue boat</div>
+  </div>
+</div>
+<script>
+const canvas2 = document.getElementById('river2');
+const ctx2 = canvas2.getContext('2d');
+const W2 = 560, H2 = 340;
+
+const sensorXs2 = [70, 160, 280, 400, 490];
+const sensorYs2 = [80, 155, 225, 295];
+let sensors2 = [];
+for (let r = 0; r < 4; r++)
+  for (let c = 0; c < 5; c++)
+    sensors2.push({ x: sensorXs2[c], y: sensorYs2[r] });
+
+const DC2 = { x: 500, y: 18 };
+const MERC_WAYPOINTS = [
+  { x: -30, y: 120 },
+  { x: 180, y: 80 },
+  { x: 350, y: 160 },
+  { x: 200, y: 250 },
+  { x: 280, y: 290 }
+];
+const MERC_FINAL = { x: 280, y: 290 };
+const MERC_MAX_SCALE = 2.5;
+
+const stages2 = [
+  { label: "Sensors monitoring the river", desc: "The silent sensor grid watches the river. No lights, no sound -- just passive monitoring." },
+  { label: "Mercury spill detected -- drifting", desc: "Mercury enters the river -- a by-product of illegal gold mining. It drifts and shifts across the zone." },
+  { label: "Spill settles -- sensors triangulate", desc: "The mercury settles and slowly expands. Sensors lock on and triangulate its precise location." },
+  { label: "GPS coordinates sent to data centre", desc: "The sensors pulse and transmit the exact GPS location of the spill to the data collection centre." },
+  { label: "Dolphin approaches the spill", desc: "A pink dolphin swims toward the mercury -- unaware of the toxic danger ahead." },
+  { label: "Pinger sounds -- dolphin turns away", desc: "The nearest sensor emits a quiet pinger. The dolphin immediately turns and swims to safety." },
+  { label: "Data centre alerts rescue team", desc: "The data centre has the exact coordinates. A rescue team is dispatched to the location." },
+  { label: "Rescue boats navigate to the spill", desc: "Two rescue boats follow the GPS data, heading directly to the mercury spill location." },
+  { label: "Mercury spill cleaned!", desc: "A safer environment for ALL pink dolphins." }
+];
+
+let t2 = 0, playing2 = false, raf2 = null;
+let phase2 = 0, phaseT2 = 0;
+let signalLines2 = [], pingRipples2 = [], gpsBeams2 = [], pulseSensors2 = [];
+let closestSensor2 = null;
+let finalShown = false;
+
+let merc2 = { x: -30, y: 120, scale: 1.0, wpIdx: 0 };
+let dolphin2 = { x: -40, y: 180, angle: 0, speed: 1.1, active: false, diverted: false, divertAngle: 0 };
+let boats = [
+  { x: -50, y: 60, angle: 0, speed: 0.9, active: false, arrived: false },
+  { x: 610, y: 100, angle: 0, speed: 0.9, active: false, arrived: false }
+];
+let alertPulses = [];
+let cleanParticles = [];
+
+function dist2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function isOff2(o) { return o.x < -80 || o.x > W2+80 || o.y < -80 || o.y > H2+80; }
+
+function resetAnim2() {
+  t2 = 0; phase2 = 0; phaseT2 = 0; finalShown = false;
+  merc2 = { x: -30, y: 120, scale: 1.0, wpIdx: 0 };
+  dolphin2 = { x: -40, y: 180, angle: 0, speed: 1.1, active: false, diverted: false, divertAngle: 0 };
+  boats = [
+    { x: -50, y: 60, angle: 0, speed: 0.9, active: false, arrived: false },
+    { x: 610, y: 100, angle: 0, speed: 0.9, active: false, arrived: false }
+  ];
+  alertPulses = []; cleanParticles = [];
+  signalLines2 = []; pingRipples2 = []; gpsBeams2 = []; pulseSensors2 = [];
+  closestSensor2 = null;
+  document.getElementById('final-msg').style.display = 'none';
+  setStage2(0); draw2();
+  playing2 = false;
+  document.getElementById('playBtn2').innerHTML = '&#9654; Play';
+}
+
+function togglePlay2() {
+  playing2 = !playing2;
+  document.getElementById('playBtn2').innerHTML = playing2 ? '&#9646;&#9646; Pause' : '&#9654; Play';
+  if (playing2) loop2(); else cancelAnimationFrame(raf2);
+}
+
+function setStage2(s) {
+  document.getElementById('stage-label2').textContent = stages2[s].label;
+  document.getElementById('stage-desc2').textContent = stages2[s].desc;
+}
+
+function buildSignals2(obj) {
+  let sorted = [...sensors2].sort((a, b) => dist2(obj, a) - dist2(obj, b)).slice(0, 4);
+  for (let i = 0; i < sorted.length - 1; i++)
+    for (let j = i + 1; j < sorted.length; j++)
+      signalLines2.push({ x1: sorted[i].x, y1: sorted[i].y, x2: sorted[j].x, y2: sorted[j].y, alpha: 0.9 });
+}
+
+function buildGpsBeams2(obj) {
+  let sorted = [...sensors2].sort((a, b) => dist2(obj, a) - dist2(obj, b)).slice(0, 3);
+  sorted.forEach(s => {
+    pulseSensors2.push({ x: s.x, y: s.y, r: 0, alpha: 1 });
+    gpsBeams2.push({ x1: s.x, y1: s.y, x2: DC2.x, y2: DC2.y, progress: 0, alpha: 1 });
+  });
+}
+
+function loop2() {
+  if (!playing2) return;
+  t2++; phaseT2++;
+
+  if (phase2 === 0 && phaseT2 > 80) { phase2 = 1; phaseT2 = 0; setStage2(1); }
+
+  if (phase2 === 1) {
+    let wp = MERC_WAYPOINTS[merc2.wpIdx];
+    let d = dist2(merc2, wp);
+    if (d > 3) {
+      let da = Math.atan2(wp.y - merc2.y, wp.x - merc2.x);
+      merc2.x += Math.cos(da) * 0.85;
+      merc2.y += Math.sin(da) * 0.85;
+    } else {
+      merc2.wpIdx++;
+      if (merc2.wpIdx >= MERC_WAYPOINTS.length) {
+        merc2.x = MERC_FINAL.x; merc2.y = MERC_FINAL.y;
+        phase2 = 2; phaseT2 = 0; setStage2(2);
+      }
+    }
+    if (t2 % 25 === 0) buildSignals2(merc2);
+  }
+
+  if (phase2 === 2) {
+    if (merc2.scale < MERC_MAX_SCALE) merc2.scale = Math.min(MERC_MAX_SCALE, merc2.scale + 0.005);
+    if (t2 % 25 === 0) buildSignals2(merc2);
+    if (phaseT2 > 150) { phase2 = 3; phaseT2 = 0; setStage2(3); }
+  }
+
+  if (phase2 === 3) {
+    if (merc2.scale < MERC_MAX_SCALE) merc2.scale = Math.min(MERC_MAX_SCALE, merc2.scale + 0.002);
+    if (phaseT2 === 1) buildGpsBeams2(merc2);
+    if (t2 % 65 === 0) buildGpsBeams2(merc2);
+    gpsBeams2.forEach(b => b.progress = Math.min(1, b.progress + 0.013));
+    pulseSensors2.forEach(p => { p.r += 2.0; p.alpha -= 0.02; });
+    pulseSensors2 = pulseSensors2.filter(p => p.alpha > 0);
+    if (phaseT2 > 190) {
+      phase2 = 4; phaseT2 = 0; setStage2(4);
+      gpsBeams2 = []; pulseSensors2 = [];
+      dolphin2.x = -40; dolphin2.y = 175; dolphin2.active = true;
+      dolphin2.angle = Math.atan2(merc2.y - 175, merc2.x - (-40));
+    }
+  }
+
+  if (phase2 === 4) {
+    let da = Math.atan2(merc2.y - dolphin2.y, merc2.x - dolphin2.x);
+    dolphin2.angle = da;
+    dolphin2.x += Math.cos(da) * dolphin2.speed;
+    dolphin2.y += Math.sin(da) * dolphin2.speed;
+    if (t2 % 28 === 0) buildSignals2(merc2);
+    if (dist2(dolphin2, merc2) < 90 + merc2.scale * 8) {
+      phase2 = 5; phaseT2 = 0; setStage2(5);
+      closestSensor2 = sensors2.reduce((a, b) => dist2(dolphin2, a) < dist2(dolphin2, b) ? a : b);
+      if (closestSensor2) pingRipples2.push({ x: closestSensor2.x, y: closestSensor2.y, r: 0, alpha: 1 });
+    }
+  }
+
+  if (phase2 === 5) {
+    if (closestSensor2 && t2 % 32 === 0) pingRipples2.push({ x: closestSensor2.x, y: closestSensor2.y, r: 0, alpha: 1 });
+    if (!dolphin2.diverted) {
+      dolphin2.diverted = true;
+      dolphin2.divertAngle = -0.7;
+      dolphin2.angle = dolphin2.divertAngle;
+    }
+    dolphin2.x += Math.cos(dolphin2.divertAngle) * dolphin2.speed * 1.2;
+    dolphin2.y += Math.sin(dolphin2.divertAngle) * dolphin2.speed * 1.2;
+    if (isOff2(dolphin2) && phaseT2 > 40) {
+      phase2 = 6; phaseT2 = 0; setStage2(6);
+      closestSensor2 = null; dolphin2.active = false;
+      for (let i = 0; i < 3; i++) alertPulses.push({ r: 0, alpha: 1, delay: i * 18 });
+    }
+  }
+
+  if (phase2 === 6) {
+    alertPulses.forEach(p => { if (p.delay > 0) { p.delay--; } else { p.r += 2.2; p.alpha -= 0.018; } });
+    alertPulses = alertPulses.filter(p => p.alpha > 0);
+    if (phaseT2 > 110) {
+      phase2 = 7; phaseT2 = 0; setStage2(7);
+      boats[0].active = true; boats[1].active = true;
+    }
+  }
+
+  if (phase2 === 7) {
+    boats.forEach(boat => {
+      if (!boat.active || boat.arrived) return;
+      let d = dist2(boat, merc2);
+      if (d > 38) {
+        let da = Math.atan2(merc2.y - boat.y, merc2.x - boat.x);
+        boat.angle = da;
+        boat.x += Math.cos(da) * boat.speed;
+        boat.y += Math.sin(da) * boat.speed;
+      } else {
+        boat.arrived = true;
+      }
+    });
+    if (t2 % 28 === 0) buildSignals2(merc2);
+    if (boats.every(b => b.arrived)) { phase2 = 8; phaseT2 = 0; setStage2(8); }
+  }
+
+  if (phase2 === 8) {
+    merc2.scale = Math.max(0, merc2.scale - 0.018);
+    if (t2 % 8 === 0 && merc2.scale > 0.3) {
+      for (let i = 0; i < 2; i++) {
+        let angle = Math.random() * Math.PI * 2;
+        cleanParticles.push({ x: merc2.x, y: merc2.y, vx: Math.cos(angle) * 1.2, vy: Math.sin(angle) * 1.2, alpha: 1, r: 3 });
+      }
+    }
+    cleanParticles.forEach(p => { p.x += p.vx; p.y += p.vy; p.alpha -= 0.025; p.r *= 0.97; });
+    cleanParticles = cleanParticles.filter(p => p.alpha > 0);
+    // Show final message once mercury is gone
+    if (merc2.scale <= 0 && !finalShown) {
+      finalShown = true;
+      document.getElementById('final-msg').style.display = 'block';
+      document.getElementById('stage-label2').textContent = 'Mercury spill cleaned!';
+      document.getElementById('stage-desc2').textContent = 'A safer environment for ALL pink dolphins.';
+    }
+  }
+
+  signalLines2 = signalLines2.filter(l => l.alpha > 0);
+  signalLines2.forEach(l => l.alpha -= 0.012);
+  pingRipples2 = pingRipples2.filter(r => r.alpha > 0);
+  pingRipples2.forEach(r => { r.r += 2.0; r.alpha -= 0.018; });
+  gpsBeams2 = gpsBeams2.filter(b => b.alpha > 0);
+
+  draw2();
+  raf2 = requestAnimationFrame(loop2);
+}
+
+function drawWater2() {
+  ctx2.fillStyle = '#b5dcd2';
+  ctx2.fillRect(0, 0, W2, H2);
+  for (let wy = 0; wy < H2; wy += 32) {
+    ctx2.beginPath();
+    for (let wx = 0; wx <= W2; wx += 4) {
+      let yoff = Math.sin((wx + t2 * 0.3) * 0.033) * 3.5;
+      wx === 0 ? ctx2.moveTo(wx, wy + yoff) : ctx2.lineTo(wx, wy + yoff);
+    }
+    ctx2.strokeStyle = 'rgba(70,150,135,0.13)'; ctx2.lineWidth = 1.5; ctx2.stroke();
+  }
+}
+
+function drawGridLines2() {
+  ctx2.save();
+  ctx2.setLineDash([3, 6]);
+  ctx2.strokeStyle = 'rgba(44,95,168,0.12)';
+  ctx2.lineWidth = 0.8;
+  for (let c = 0; c < 5; c++)
+    for (let r = 0; r < 3; r++) {
+      ctx2.beginPath(); ctx2.moveTo(sensorXs2[c], sensorYs2[r]); ctx2.lineTo(sensorXs2[c], sensorYs2[r+1]); ctx2.stroke();
+    }
+  for (let r = 0; r < 4; r++)
+    for (let c = 0; c < 4; c++) {
+      ctx2.beginPath(); ctx2.moveTo(sensorXs2[c], sensorYs2[r]); ctx2.lineTo(sensorXs2[c+1], sensorYs2[r]); ctx2.stroke();
+    }
+  ctx2.setLineDash([]);
+  ctx2.restore();
+}
+
+function drawSignals2() {
+  signalLines2.forEach(l => {
+    ctx2.save();
+    ctx2.setLineDash([5, 6]);
+    ctx2.strokeStyle = 'rgba(44,95,168,' + (l.alpha * 0.6) + ')';
+    ctx2.lineWidth = 1.2;
+    ctx2.beginPath(); ctx2.moveTo(l.x1, l.y1); ctx2.lineTo(l.x2, l.y2); ctx2.stroke();
+    ctx2.setLineDash([]);
+    ctx2.restore();
+  });
+}
+
+function drawGpsBeams2() {
+  gpsBeams2.forEach(b => {
+    let ex = b.x1 + (b.x2 - b.x1) * b.progress;
+    let ey = b.y1 + (b.y2 - b.y1) * b.progress;
+    ctx2.save();
+    ctx2.setLineDash([4, 5]);
+    ctx2.strokeStyle = 'rgba(44,95,168,' + (b.alpha * 0.75) + ')';
+    ctx2.lineWidth = 1.2;
+    ctx2.beginPath(); ctx2.moveTo(b.x1, b.y1); ctx2.lineTo(ex, ey); ctx2.stroke();
+    ctx2.setLineDash([]);
+    ctx2.beginPath(); ctx2.arc(ex, ey, 2.5, 0, Math.PI * 2);
+    ctx2.fillStyle = 'rgba(44,95,168,0.9)'; ctx2.fill();
+    ctx2.restore();
+  });
+}
+
+function drawPulseSensors2() {
+  pulseSensors2.forEach(p => {
+    ctx2.beginPath(); ctx2.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx2.strokeStyle = 'rgba(44,95,168,' + (p.alpha * 0.65) + ')';
+    ctx2.lineWidth = 1.5; ctx2.stroke();
+  });
+}
+
+function drawPingRipples2() {
+  pingRipples2.forEach(r => {
+    ctx2.beginPath(); ctx2.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+    ctx2.strokeStyle = 'rgba(160,30,100,' + (r.alpha * 0.8) + ')';
+    ctx2.lineWidth = 1.3; ctx2.stroke();
+  });
+}
+
+function drawAlertPulses() {
+  alertPulses.forEach(p => {
+    if (p.delay > 0) return;
+    ctx2.beginPath(); ctx2.arc(DC2.x, DC2.y, p.r, 0, Math.PI * 2);
+    ctx2.strokeStyle = 'rgba(44,95,168,' + (p.alpha * 0.7) + ')';
+    ctx2.lineWidth = 1.5; ctx2.stroke();
+  });
+}
+
+function drawDataCenter2() {
+  if (phase2 < 3) return;
+  ctx2.save();
+  ctx2.fillStyle = '#2c5fa8';
+  ctx2.beginPath();
+  ctx2.roundRect(DC2.x - 48, DC2.y - 13, 96, 26, 4);
+  ctx2.fill();
+  ctx2.fillStyle = '#fff';
+  ctx2.font = 'bold 9px Barlow, sans-serif';
+  ctx2.textAlign = 'center';
+  ctx2.fillText('DATA CENTRE', DC2.x, DC2.y + 4);
+  ctx2.restore();
+}
+
+function drawSensors2() {
+  sensors2.forEach(s => {
+    let isActive = closestSensor2 && closestSensor2.x === s.x && closestSensor2.y === s.y;
+    ctx2.beginPath(); ctx2.arc(s.x, s.y, isActive ? 8 : 5, 0, Math.PI * 2);
+    ctx2.fillStyle = isActive ? '#c0449a' : '#5a7db5';
+    ctx2.fill();
+    ctx2.strokeStyle = isActive ? '#701060' : '#2c5fa8';
+    ctx2.lineWidth = 1.5; ctx2.stroke();
+    if (isActive && closestSensor2) {
+      ctx2.font = '9px Barlow, sans-serif';
+      ctx2.fillStyle = '#701060'; ctx2.textAlign = 'center';
+      ctx2.fillText('pinger', s.x, s.y - 14);
+    }
+  });
+}
+
+function drawMercury2() {
+  if (phase2 < 1 || merc2.scale <= 0) return;
+  let mx = merc2.x, my = merc2.y, sc = merc2.scale;
+  let w = Math.sin(t2 * 0.06) * 1.2;
+  ctx2.save();
+  ctx2.translate(mx, my);
+  ctx2.scale(sc, sc);
+  ctx2.beginPath();
+  ctx2.moveTo(0, -14 + w);
+  ctx2.bezierCurveTo(12 + w, -8, 18, 5, 10, 15);
+  ctx2.bezierCurveTo(3, 22, -11, 19, -16, 9);
+  ctx2.bezierCurveTo(-21, 0, -14, -12, 0, -14 + w);
+  ctx2.fillStyle = 'rgba(185,185,145,' + Math.min(0.85, sc * 0.35) + ')';
+  ctx2.fill();
+  ctx2.strokeStyle = '#909040'; ctx2.lineWidth = 1.0 / sc; ctx2.stroke();
+  if (sc > 0.5) {
+    ctx2.beginPath(); ctx2.arc(-3, -4, 4, 0, Math.PI * 2);
+    ctx2.fillStyle = 'rgba(230,230,200,0.75)'; ctx2.fill();
+  }
+  ctx2.restore();
+  if (sc > 0.4) {
+    ctx2.font = '9px Barlow, sans-serif'; ctx2.fillStyle = '#606020'; ctx2.textAlign = 'center';
+    ctx2.fillText('mercury spill', mx, my + 14 * sc + 14);
+  }
+}
+
+function drawCleanParticles() {
+  cleanParticles.forEach(p => {
+    ctx2.beginPath(); ctx2.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx2.fillStyle = 'rgba(100,160,100,' + p.alpha + ')';
+    ctx2.fill();
+  });
+}
+
+function drawBoat(boat) {
+  if (!boat.active) return;
+  ctx2.save();
+  ctx2.translate(boat.x, boat.y);
+  ctx2.rotate(boat.angle);
+  ctx2.beginPath();
+  ctx2.moveTo(18, 0);
+  ctx2.bezierCurveTo(12, -7, -8, -7, -16, -3);
+  ctx2.lineTo(-16, 3);
+  ctx2.bezierCurveTo(-8, 7, 12, 7, 18, 0);
+  ctx2.fillStyle = '#e8a840'; ctx2.fill();
+  ctx2.strokeStyle = '#b07010'; ctx2.lineWidth = 1.2; ctx2.stroke();
+  ctx2.fillStyle = '#c07810';
+  ctx2.fillRect(-4, -5, 10, 10);
+  ctx2.strokeStyle = '#904808'; ctx2.lineWidth = 0.8; ctx2.strokeRect(-4, -5, 10, 10);
+  if (!boat.arrived) {
+    ctx2.save();
+    ctx2.strokeStyle = 'rgba(255,255,255,0.4)'; ctx2.lineWidth = 1;
+    ctx2.setLineDash([3, 4]);
+    ctx2.beginPath(); ctx2.moveTo(-16, -2); ctx2.lineTo(-28, -6); ctx2.stroke();
+    ctx2.beginPath(); ctx2.moveTo(-16, 2); ctx2.lineTo(-28, 6); ctx2.stroke();
+    ctx2.setLineDash([]);
+    ctx2.restore();
+  }
+  ctx2.restore();
+  ctx2.font = '9px Barlow, sans-serif'; ctx2.fillStyle = '#6a4000'; ctx2.textAlign = 'center';
+  ctx2.fillText('rescue', boat.x, boat.y + 22);
+}
+
+function drawDolphin2() {
+  if (!dolphin2.active) return;
+  ctx2.save();
+  ctx2.translate(dolphin2.x, dolphin2.y);
+  ctx2.rotate(dolphin2.angle);
+  ctx2.beginPath();
+  ctx2.moveTo(26, 0);
+  ctx2.bezierCurveTo(16, -11, -10, -11, -23, -5);
+  ctx2.bezierCurveTo(-29, -2, -29, 2, -23, 5);
+  ctx2.bezierCurveTo(-10, 11, 16, 11, 26, 0);
+  ctx2.fillStyle = '#f4b8c8'; ctx2.fill();
+  ctx2.strokeStyle = '#d06080'; ctx2.lineWidth = 1.5; ctx2.stroke();
+  ctx2.beginPath(); ctx2.moveTo(5, -11); ctx2.lineTo(9, -22); ctx2.lineTo(16, -11);
+  ctx2.fillStyle = '#f4b8c8'; ctx2.fill(); ctx2.strokeStyle = '#d06080'; ctx2.lineWidth = 1; ctx2.stroke();
+  ctx2.beginPath(); ctx2.moveTo(-21, -5); ctx2.lineTo(-34, -16); ctx2.lineTo(-25, -4);
+  ctx2.moveTo(-21, 5); ctx2.lineTo(-34, 16); ctx2.lineTo(-25, 4);
+  ctx2.strokeStyle = '#d06080'; ctx2.lineWidth = 1.2; ctx2.stroke();
+  ctx2.beginPath(); ctx2.arc(13, -3, 2, 0, Math.PI * 2);
+  ctx2.fillStyle = '#902040'; ctx2.fill();
+  ctx2.restore();
+}
+
+function draw2() {
+  ctx2.clearRect(0, 0, W2, H2);
+  drawWater2(); drawGridLines2(); drawSignals2();
+  drawPulseSensors2(); drawGpsBeams2(); drawDataCenter2();
+  drawAlertPulses(); drawPingRipples2();
+  drawMercury2(); drawCleanParticles();
+  drawSensors2(); drawDolphin2();
+  boats.forEach(drawBoat);
+}
+
+resetAnim2();
+</script>
+</body>
+</html>
