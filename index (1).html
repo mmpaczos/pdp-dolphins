@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDP Sensor - Pink Dolphin Protector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Barlow:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #f0ece3; font-family: 'Barlow', sans-serif; }
+#pdp-wrap { background: #f0ece3; padding: 0; overflow: hidden; position: relative; max-width: 680px; margin: 0 auto; }
+.blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.5; pointer-events: none; }
+.blob1 { width: 300px; height: 240px; background: #f4a8c7; top: -50px; right: -30px; }
+.blob2 { width: 180px; height: 160px; background: #f4a8c7; bottom: 30px; left: -20px; }
+.hero { text-align: center; padding: 28px 24px 10px; position: relative; z-index: 2; }
+.hero-super { font-family: 'Barlow', sans-serif; font-size: 16px; font-weight: 800; color: #2c5fa8; letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 4px; }
+.hero-title { font-family: 'Playfair Display', serif; font-style: italic; font-size: 27px; color: #2c5fa8; margin: 0 0 4px; }
+.hero-credit { font-size: 11px; color: #999; margin: 0; }
+.stage-label { text-align: center; font-size: 12px; font-weight: 600; color: #2c5fa8; letter-spacing: 0.05em; text-transform: uppercase; min-height: 16px; margin: 7px 0 3px; }
+.stage-desc { text-align: center; font-size: 12px; color: #555; min-height: 32px; padding: 0 32px; margin: 0 0 8px; line-height: 1.5; }
+.canvas-wrap { position: relative; margin: 0 auto; width: 560px; height: 340px; }
+canvas#river { border-radius: 12px; border: 1px solid #d9d0c0; }
+.controls { display: flex; justify-content: center; gap: 12px; padding: 10px 0 10px; position: relative; z-index: 2; }
+.btn { font-family: 'Barlow', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; border: 1.5px solid #2c5fa8; color: #2c5fa8; background: transparent; padding: 7px 20px; border-radius: 4px; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.btn:hover { background: #2c5fa8; color: #fff; }
+.legend { display: flex; justify-content: center; gap: 14px; padding: 0 0 16px; flex-wrap: wrap; }
+.leg { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #555; }
+.leg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.leg-line { width: 18px; height: 0; border-top: 2px dashed #7a9ac8; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div id="pdp-wrap">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="hero">
+    <div class="hero-super">PDP Sensor &mdash; Pink Dolphin Protector</div>
+    <div class="hero-title">How the sensor net works</div>
+    <div class="hero-credit">Project by Ula Paczos &nbsp;&middot;&nbsp; Canary Wharf College Glenworth</div>
+  </div>
+  <div class="stage-label" id="stage-label">Press play to begin</div>
+  <div class="stage-desc" id="stage-desc">A silent grid of PDP sensors sits on the riverbed, monitoring the habitat.</div>
+  <div class="canvas-wrap">
+    <canvas id="river" width="560" height="340"></canvas>
+  </div>
+  <div class="controls">
+    <button class="btn" id="playBtn" onclick="togglePlay()">&#9654; Play</button>
+    <button class="btn" onclick="resetAnim()">&#8634; Replay</button>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#5a7db5;border:1.5px solid #2c5fa8;"></div> Sensor (silent)</div>
+    <div class="leg"><div class="leg-dot" style="background:#c0449a;border:1.5px solid #901070;"></div> Active pinger</div>
+    <div class="leg"><div class="leg-line"></div> Sensor signal</div>
+    <div class="leg"><div class="leg-dot" style="background:#c8c8a0;border:1.5px solid #909040;"></div> Mercury spill</div>
+    <div class="leg"><div class="leg-dot" style="background:#b8956a;border:1.5px solid #7a6040;"></div> Fishing net</div>
+    <div class="leg"><div class="leg-dot" style="background:#f4b8c8;border:1.5px solid #d06080;"></div> Pink dolphin</div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('river');
+const ctx = canvas.getContext('2d');
+const W = 560, H = 340;
+
+const sensorXs = [70, 160, 280, 400, 490];
+const sensorYs = [80, 155, 225, 295];
+let sensors = [];
+for (let r = 0; r < 4; r++)
+  for (let c = 0; c < 5; c++)
+    sensors.push({ x: sensorXs[c], y: sensorYs[r] });
+
+const DC = { x: 500, y: 18 };
+const MERC_REST = { x: 115, y: 190 };
+const MERC_MAX_SCALE = 2.8;
+const FNET_REST = { x: 445, y: 118 };
+
+const stages = [
+  { label: "Sensors on the riverbed", desc: "A silent grid of PDP sensors sits on the riverbed. No lights -- they monitor using sound signals only." },
+  { label: "Mercury spill drifts in", desc: "Mercury -- a by-product of Amazon gold mining -- drifts in and slowly spreads. Sensors triangulate its position." },
+  { label: "Mercury spreads -- sensors re-track", desc: "The spill expands slowly across the riverbed. The sensor net continuously updates its position." },
+  { label: "GPS data sent to data collection centre", desc: "The triangulating sensors pulse and transmit precise GPS coordinates to the data collection centre." },
+  { label: "Dolphin heading toward the mercury", desc: "A pink dolphin swims toward the mercury spill -- unaware of the danger." },
+  { label: "Pinger sounds -- dolphin avoids mercury", desc: "The nearest sensor emits a quiet pinger. The dolphin immediately turns and exits safely." },
+  { label: "Fishing net drifts into the zone", desc: "A fishing net floats in. Sensors silently detect and triangulate the new danger." },
+  { label: "Dolphin returns -- heading toward the net", desc: "The dolphin swims back in, heading toward the fishing net." },
+  { label: "Pinger sounds -- dolphin avoids the net!", desc: "The nearest sensor fires again. The dolphin immediately turns away and swims to safety." }
+];
+
+let t = 0, playing = false, raf = null;
+let phase = 0, phaseT = 0;
+let signalLines = [], pingRipples = [], gpsBeams = [], pulseSensors = [];
+let closestSensor = null;
+
+let mercury = { x: -40, y: 170, vx: 0.55, vy: 0.18, scale: 1.0 };
+let fnet = { x: 560, y: -40, vx: -0.55, vy: 0.42, visible: false };
+let dolphin = { x: 600, y: 270, angle: 0, speed: 1.05, active: false, diverted: false, divertAngle: 0 };
+
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function isOffScreen(o) { return o.x < -80 || o.x > W+80 || o.y < -80 || o.y > H+80; }
+
+function spawnDolphinRun1() {
+  dolphin.x = 600; dolphin.y = 270;
+  dolphin.angle = Math.atan2(MERC_REST.y - 270, MERC_REST.x - 600);
+  dolphin.active = true; dolphin.diverted = false; dolphin.divertAngle = 0; dolphin.speed = 1.05;
+}
+
+function spawnDolphinRun2() {
+  dolphin.x = -40; dolphin.y = 30;
+  dolphin.angle = Math.atan2(FNET_REST.y - 30, FNET_REST.x - (-40));
+  dolphin.active = true; dolphin.diverted = false; dolphin.divertAngle = 0; dolphin.speed = 1.05;
+}
+
+function resetAnim() {
+  t = 0; phase = 0; phaseT = 0;
+  mercury = { x: -40, y: 170, vx: 0.55, vy: 0.18, scale: 1.0 };
+  fnet = { x: 560, y: -40, vx: -0.55, vy: 0.42, visible: false };
+  dolphin = { x: 600, y: 270, angle: 0, speed: 1.05, active: false, diverted: false, divertAngle: 0 };
+  signalLines = []; pingRipples = []; gpsBeams = []; pulseSensors = [];
+  closestSensor = null;
+  setStage(0); draw();
+  playing = false;
+  document.getElementById('playBtn').innerHTML = '&#9654; Play';
+}
+
+function togglePlay() {
+  playing = !playing;
+  document.getElementById('playBtn').innerHTML = playing ? '&#9646;&#9646; Pause' : '&#9654; Play';
+  if (playing) loop(); else cancelAnimationFrame(raf);
+}
+
+function setStage(s) {
+  document.getElementById('stage-label').textContent = stages[s].label;
+  document.getElementById('stage-desc').textContent = stages[s].desc;
+}
+
+function buildSignals(obj) {
+  let sorted = [...sensors].sort((a, b) => dist(obj, a) - dist(obj, b)).slice(0, 4);
+  for (let i = 0; i < sorted.length - 1; i++)
+    for (let j = i + 1; j < sorted.length; j++)
+      signalLines.push({ x1: sorted[i].x, y1: sorted[i].y, x2: sorted[j].x, y2: sorted[j].y, alpha: 0.9 });
+}
+
+function buildGpsBeams(obj) {
+  let sorted = [...sensors].sort((a, b) => dist(obj, a) - dist(obj, b)).slice(0, 3);
+  sorted.forEach(s => {
+    pulseSensors.push({ x: s.x, y: s.y, r: 0, alpha: 1 });
+    gpsBeams.push({ x1: s.x, y1: s.y, x2: DC.x, y2: DC.y, progress: 0, alpha: 1 });
+  });
+}
+
+function loop() {
+  if (!playing) return;
+  t++; phaseT++;
+
+  if (phase === 0 && phaseT > 90) { phase = 1; phaseT = 0; setStage(1); }
+
+  if (phase === 1) {
+    let dx = MERC_REST.x - mercury.x, dy = MERC_REST.y - mercury.y;
+    if (Math.hypot(dx, dy) > 2) { mercury.x += mercury.vx; mercury.y += mercury.vy; }
+    else { mercury.x = MERC_REST.x; mercury.y = MERC_REST.y; }
+    if (t % 28 === 0) buildSignals(mercury);
+    if (phaseT > 130) { phase = 2; phaseT = 0; setStage(2); }
+  }
+
+  if (phase === 2) {
+    if (mercury.scale < MERC_MAX_SCALE) mercury.scale = Math.min(MERC_MAX_SCALE, mercury.scale + 0.004);
+    if (t % 28 === 0) buildSignals(mercury);
+    if (phaseT > 160) { phase = 3; phaseT = 0; setStage(3); }
+  }
+
+  if (phase === 3) {
+    if (mercury.scale < MERC_MAX_SCALE) mercury.scale = Math.min(MERC_MAX_SCALE, mercury.scale + 0.002);
+    if (phaseT === 1) buildGpsBeams(mercury);
+    if (t % 70 === 0) buildGpsBeams(mercury);
+    gpsBeams.forEach(b => b.progress = Math.min(1, b.progress + 0.012));
+    pulseSensors.forEach(p => { p.r += 1.8; p.alpha -= 0.018; });
+    pulseSensors = pulseSensors.filter(p => p.alpha > 0);
+    if (phaseT > 200) { phase = 4; phaseT = 0; setStage(4); gpsBeams = []; pulseSensors = []; spawnDolphinRun1(); }
+  }
+
+  if (phase === 4) {
+    if (mercury.scale < MERC_MAX_SCALE) mercury.scale = Math.min(MERC_MAX_SCALE, mercury.scale + 0.001);
+    let da = Math.atan2(mercury.y - dolphin.y, mercury.x - dolphin.x);
+    dolphin.angle = da;
+    dolphin.x += Math.cos(da) * dolphin.speed;
+    dolphin.y += Math.sin(da) * dolphin.speed;
+    if (t % 28 === 0) buildSignals(mercury);
+    if (dist(dolphin, mercury) < 95 + mercury.scale * 7) {
+      phase = 5; phaseT = 0; setStage(5);
+      closestSensor = sensors.reduce((a, b) => dist(dolphin, a) < dist(dolphin, b) ? a : b);
+      pingRipples.push({ x: closestSensor.x, y: closestSensor.y, r: 0, alpha: 1 });
+    }
+  }
+
+  if (phase === 5) {
+    if (closestSensor && t % 35 === 0) pingRipples.push({ x: closestSensor.x, y: closestSensor.y, r: 0, alpha: 1 });
+    if (!dolphin.diverted) {
+      dolphin.diverted = true;
+      dolphin.divertAngle = -0.55;
+      dolphin.angle = dolphin.divertAngle;
+    }
+    dolphin.x += Math.cos(dolphin.divertAngle) * dolphin.speed * 1.1;
+    dolphin.y += Math.sin(dolphin.divertAngle) * dolphin.speed * 1.1;
+    if (isOffScreen(dolphin) && phaseT > 50) {
+      phase = 6; phaseT = 0; setStage(6);
+      closestSensor = null; dolphin.active = false; fnet.visible = true;
+    }
+  }
+
+  if (phase === 6) {
+    let dx = FNET_REST.x - fnet.x, dy = FNET_REST.y - fnet.y;
+    if (Math.hypot(dx, dy) > 2) { fnet.x += fnet.vx; fnet.y += fnet.vy; }
+    else { fnet.x = FNET_REST.x; fnet.y = FNET_REST.y; }
+    if (t % 28 === 0) buildSignals(fnet);
+    if (phaseT > 170) { phase = 7; phaseT = 0; setStage(7); fnet.vx = 0; fnet.vy = 0; spawnDolphinRun2(); }
+  }
+
+  if (phase === 7) {
+    let da = Math.atan2(FNET_REST.y - dolphin.y, FNET_REST.x - dolphin.x);
+    dolphin.angle = da;
+    dolphin.x += Math.cos(da) * dolphin.speed;
+    dolphin.y += Math.sin(da) * dolphin.speed;
+    if (t % 28 === 0) buildSignals(fnet);
+    if (dist(dolphin, fnet) < 95) {
+      phase = 8; phaseT = 0; setStage(8);
+      closestSensor = sensors.reduce((a, b) => dist(dolphin, a) < dist(dolphin, b) ? a : b);
+      pingRipples.push({ x: closestSensor.x, y: closestSensor.y, r: 0, alpha: 1 });
+    }
+  }
+
+  if (phase === 8) {
+    if (closestSensor && t % 35 === 0) pingRipples.push({ x: closestSensor.x, y: closestSensor.y, r: 0, alpha: 1 });
+    if (!dolphin.diverted) {
+      dolphin.diverted = true;
+      dolphin.divertAngle = Math.PI * 0.28;
+      dolphin.angle = dolphin.divertAngle;
+    }
+    dolphin.x += Math.cos(dolphin.divertAngle) * dolphin.speed * 1.1;
+    dolphin.y += Math.sin(dolphin.divertAngle) * dolphin.speed * 1.1;
+    if (isOffScreen(dolphin) && phaseT > 50) {
+      closestSensor = null; dolphin.active = false;
+    }
+  }
+
+  signalLines = signalLines.filter(l => l.alpha > 0);
+  signalLines.forEach(l => l.alpha -= 0.01);
+  pingRipples = pingRipples.filter(r => r.alpha > 0);
+  pingRipples.forEach(r => { r.r += 1.8; r.alpha -= 0.015; });
+  gpsBeams = gpsBeams.filter(b => b.alpha > 0);
+
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+function drawWater() {
+  ctx.fillStyle = '#b5dcd2';
+  ctx.fillRect(0, 0, W, H);
+  for (let wy = 0; wy < H; wy += 32) {
+    ctx.beginPath();
+    for (let wx = 0; wx <= W; wx += 4) {
+      let yoff = Math.sin((wx + t * 0.3) * 0.033) * 3.5;
+      wx === 0 ? ctx.moveTo(wx, wy + yoff) : ctx.lineTo(wx, wy + yoff);
+    }
+    ctx.strokeStyle = 'rgba(70,150,135,0.13)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+}
+
+function drawDataCenter() {
+  if (phase !== 3) return;
+  ctx.save();
+  ctx.fillStyle = '#2c5fa8';
+  ctx.beginPath();
+  ctx.roundRect(DC.x - 48, DC.y - 13, 96, 26, 4);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 9px Barlow, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('DATA CENTRE', DC.x, DC.y + 4);
+  ctx.restore();
+}
+
+function drawGpsBeams() {
+  gpsBeams.forEach(b => {
+    let ex = b.x1 + (b.x2 - b.x1) * b.progress;
+    let ey = b.y1 + (b.y2 - b.y1) * b.progress;
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = 'rgba(44,95,168,' + (b.alpha * 0.75) + ')';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(ex, ey, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(44,95,168,0.9)'; ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawPulseSensors() {
+  pulseSensors.forEach(p => {
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(44,95,168,' + (p.alpha * 0.65) + ')';
+    ctx.lineWidth = 1.5; ctx.stroke();
+  });
+}
+
+function drawGridLines() {
+  ctx.save();
+  ctx.setLineDash([3, 6]);
+  ctx.strokeStyle = 'rgba(44,95,168,0.12)';
+  ctx.lineWidth = 0.8;
+  for (let c = 0; c < 5; c++)
+    for (let r = 0; r < 3; r++) {
+      ctx.beginPath(); ctx.moveTo(sensorXs[c], sensorYs[r]); ctx.lineTo(sensorXs[c], sensorYs[r+1]); ctx.stroke();
+    }
+  for (let r = 0; r < 4; r++)
+    for (let c = 0; c < 4; c++) {
+      ctx.beginPath(); ctx.moveTo(sensorXs[c], sensorYs[r]); ctx.lineTo(sensorXs[c+1], sensorYs[r]); ctx.stroke();
+    }
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawSignals() {
+  signalLines.forEach(l => {
+    ctx.save();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = 'rgba(44,95,168,' + (l.alpha * 0.6) + ')';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  });
+}
+
+function drawPingRipples() {
+  pingRipples.forEach(r => {
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(160,30,100,' + (r.alpha * 0.8) + ')';
+    ctx.lineWidth = 1.3; ctx.stroke();
+  });
+}
+
+function drawSensors() {
+  sensors.forEach(s => {
+    let isActive = closestSensor && closestSensor.x === s.x && closestSensor.y === s.y;
+    ctx.beginPath(); ctx.arc(s.x, s.y, isActive ? 8 : 5, 0, Math.PI * 2);
+    ctx.fillStyle = isActive ? '#c0449a' : '#5a7db5';
+    ctx.fill();
+    ctx.strokeStyle = isActive ? '#701060' : '#2c5fa8';
+    ctx.lineWidth = 1.5; ctx.stroke();
+    if (isActive && closestSensor) {
+      ctx.font = '9px Barlow, sans-serif';
+      ctx.fillStyle = '#701060'; ctx.textAlign = 'center';
+      ctx.fillText('pinger', s.x, s.y - 14);
+    }
+  });
+}
+
+function drawMercury() {
+  if (phase < 1) return;
+  let mx = mercury.x, my = mercury.y, sc = mercury.scale;
+  let w = Math.sin(t * 0.06) * 1.2;
+  ctx.save();
+  ctx.translate(mx, my);
+  ctx.scale(sc, sc);
+  ctx.beginPath();
+  ctx.moveTo(0, -14 + w);
+  ctx.bezierCurveTo(12 + w, -8, 18, 5, 10, 15);
+  ctx.bezierCurveTo(3, 22, -11, 19, -16, 9);
+  ctx.bezierCurveTo(-21, 0, -14, -12, 0, -14 + w);
+  ctx.fillStyle = 'rgba(185,185,145,0.82)'; ctx.fill();
+  ctx.strokeStyle = '#909040'; ctx.lineWidth = 1.0 / sc; ctx.stroke();
+  ctx.beginPath(); ctx.arc(-3, -4, 4, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(230,230,200,0.75)'; ctx.fill();
+  ctx.restore();
+  ctx.font = '9px Barlow, sans-serif'; ctx.fillStyle = '#606020'; ctx.textAlign = 'center';
+  ctx.fillText('mercury spill', mx, my + 14 * sc + 14);
+}
+
+function drawFishingNet() {
+  if (!fnet.visible) return;
+  let nx = fnet.x, ny = fnet.y;
+  ctx.save();
+  ctx.translate(nx, ny);
+  ctx.rotate(t * 0.004);
+  ctx.strokeStyle = 'rgba(110,80,38,0.9)';
+  ctx.lineWidth = 1.1;
+  let cols = 5, rows = 4, cs = 9, rs = 8;
+  let ox = -(cols * cs) / 2, oy = -(rows * rs) / 2;
+  for (let r = 0; r <= rows; r++) {
+    ctx.beginPath(); ctx.moveTo(ox, oy + r * rs); ctx.lineTo(ox + cols * cs, oy + r * rs); ctx.stroke();
+  }
+  for (let c = 0; c <= cols; c++) {
+    ctx.beginPath(); ctx.moveTo(ox + c * cs, oy); ctx.lineTo(ox + c * cs, oy + rows * rs); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.font = '9px Barlow, sans-serif'; ctx.fillStyle = '#5a3a10'; ctx.textAlign = 'center';
+  ctx.fillText('fishing net', nx, ny + 26);
+}
+
+function drawDolphin() {
+  if (!dolphin.active) return;
+  ctx.save();
+  ctx.translate(dolphin.x, dolphin.y);
+  ctx.rotate(dolphin.angle);
+  ctx.beginPath();
+  ctx.moveTo(26, 0);
+  ctx.bezierCurveTo(16, -11, -10, -11, -23, -5);
+  ctx.bezierCurveTo(-29, -2, -29, 2, -23, 5);
+  ctx.bezierCurveTo(-10, 11, 16, 11, 26, 0);
+  ctx.fillStyle = '#f4b8c8'; ctx.fill();
+  ctx.strokeStyle = '#d06080'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5, -11); ctx.lineTo(9, -22); ctx.lineTo(16, -11);
+  ctx.fillStyle = '#f4b8c8'; ctx.fill(); ctx.strokeStyle = '#d06080'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-21, -5); ctx.lineTo(-34, -16); ctx.lineTo(-25, -4);
+  ctx.moveTo(-21, 5); ctx.lineTo(-34, 16); ctx.lineTo(-25, 4);
+  ctx.strokeStyle = '#d06080'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(13, -3, 2, 0, Math.PI * 2);
+  ctx.fillStyle = '#902040'; ctx.fill();
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  drawWater(); drawGridLines(); drawSignals();
+  drawPulseSensors(); drawGpsBeams(); drawDataCenter();
+  drawPingRipples(); drawMercury(); drawFishingNet();
+  drawSensors(); drawDolphin();
+}
+
+resetAnim();
+</script>
+</body>
+</html>
